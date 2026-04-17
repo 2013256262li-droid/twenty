@@ -22,6 +22,7 @@ import { useCheckIsSoftDeleteFilter } from '@/object-record/record-filter/hooks/
 import { anyFieldFilterValueComponentState } from '@/object-record/record-filter/states/anyFieldFilterValueComponentState';
 import { isDropdownOpenComponentState } from '@/ui/layout/dropdown/states/isDropdownOpenComponentState';
 import { ScrollWrapper } from '@/ui/utilities/scroll/components/ScrollWrapper';
+import { useSetAtomComponentState } from '@/ui/utilities/state/jotai/hooks/useSetAtomComponentState';
 import { AnyFieldSearchDropdownButton } from '@/views/components/AnyFieldSearchDropdownButton';
 import { ANY_FIELD_SEARCH_DROPDOWN_ID } from '@/views/constants/AnyFieldSearchDropdownId';
 import { EditableFilterDropdownButton } from '@/views/editable-chip/components/EditableFilterDropdownButton';
@@ -139,6 +140,23 @@ export const ViewBarDetails = ({
     viewBarId: viewBarId,
   });
 
+  const setCurrentRecordFilters = useSetAtomComponentState(
+    currentRecordFiltersComponentState,
+    viewBarId,
+  );
+  const setCurrentRecordSorts = useSetAtomComponentState(
+    currentRecordSortsComponentState,
+    viewBarId,
+  );
+  const setAnyFieldFilterValue = useSetAtomComponentState(
+    anyFieldFilterValueComponentState,
+    viewBarId,
+  );
+  const setCurrentRecordFilterGroups = useSetAtomComponentState(
+    currentRecordFilterGroupsComponentState,
+    viewBarId,
+  );
+
   const { viewFilterGroupsAreDifferentFromRecordFilterGroups } =
     useAreViewFilterGroupsDifferentFromRecordFilterGroups();
 
@@ -185,6 +203,14 @@ export const ViewBarDetails = ({
     toggleSoftDeleteFilterState(false);
   };
 
+  const handleClearAllFilters = () => {
+    setCurrentRecordFilterGroups([]);
+    setCurrentRecordFilters([]);
+    setCurrentRecordSorts([]);
+    setAnyFieldFilterValue('');
+    toggleSoftDeleteFilterState(false);
+  };
+
   const shouldShowAdvancedFilterDropdownButton =
     currentRecordFilterGroups.length > 0;
 
@@ -193,12 +219,20 @@ export const ViewBarDetails = ({
     ANY_FIELD_SEARCH_DROPDOWN_ID,
   );
 
+  const hasAnyActiveFilters =
+    currentRecordFilters.length > 0 ||
+    currentRecordSorts.length > 0 ||
+    isNonEmptyString(anyFieldFilterValue) ||
+    currentRecordFilterGroups.length > 0;
+
   const canResetView =
     (viewFiltersAreDifferentFromRecordFilters ||
       viewSortsAreDifferentFromRecordSorts ||
       viewFilterGroupsAreDifferentFromRecordFilterGroups ||
       viewAnyFieldFilterDifferentFromCurrentAnyFieldFilter) &&
     !hasFiltersQueryParams;
+
+  const canClearAllFilters = hasAnyActiveFilters && !hasFiltersQueryParams;
 
   const shouldShowAnyFieldSearchChip =
     isNonEmptyString(anyFieldFilterValue) || isDropdownOpen;
@@ -282,6 +316,14 @@ export const ViewBarDetails = ({
             accent="tertiary"
             title={t`Reset`}
             onClick={handleCancelClick}
+          />
+        )}
+        {!canResetView && canClearAllFilters && (
+          <LightButton
+            data-testid="clear-filters-button"
+            accent="tertiary"
+            title={t`Clear filters`}
+            onClick={handleClearAllFilters}
           />
         )}
         {rightComponent}

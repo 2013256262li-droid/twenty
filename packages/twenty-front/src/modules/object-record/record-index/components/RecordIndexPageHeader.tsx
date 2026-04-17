@@ -7,12 +7,15 @@ import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/st
 import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilteredObjectMetadataItems';
 import { RecordIndexPageHeaderIcon } from '@/object-record/record-index/components/RecordIndexPageHeaderIcon';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
+import { useResetRecordIndexSelection } from '@/object-record/record-index/hooks/useResetRecordIndexSelection';
 import { PageHeader } from '@/ui/layout/page/components/PageHeader';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { styled } from '@linaria/react';
 import { t } from '@lingui/core/macro';
 import { isDefined } from 'twenty-shared/utils';
+import { IconX } from 'twenty-ui/display';
+import { LightButton } from 'twenty-ui/input';
 import { themeCssVariables } from 'twenty-ui/theme-constants';
 
 const StyledTitleWithSelectedRecords = styled.div`
@@ -31,12 +34,22 @@ const StyledSelectedRecordsCount = styled.div`
   padding-left: ${themeCssVariables.spacing['0.5']};
 `;
 
+const StyledSelectedRecordsActionContainer = styled.div`
+  align-items: center;
+  display: flex;
+  gap: ${themeCssVariables.spacing[2]};
+`;
+
 export const RecordIndexPageHeader = () => {
   const { findObjectMetadataItemByNamePlural } =
     useFilteredObjectMetadataItems();
 
   const contextStoreNumberOfSelectedRecords = useAtomComponentStateValue(
     contextStoreNumberOfSelectedRecordsComponentState,
+  );
+
+  const { resetRecordIndexSelection } = useResetRecordIndexSelection(
+    MAIN_CONTEXT_STORE_INSTANCE_ID,
   );
 
   const { objectNamePlural } = useRecordIndexContextOrThrow();
@@ -67,6 +80,12 @@ export const RecordIndexPageHeader = () => {
     isLayoutCustomizationModeEnabledState,
   );
 
+  const hasSelectedRecords = contextStoreNumberOfSelectedRecords > 0;
+
+  const handleClearSelection = () => {
+    resetRecordIndexSelection();
+  };
+
   return (
     <PageHeader
       title={pageHeaderTitle}
@@ -74,6 +93,16 @@ export const RecordIndexPageHeader = () => {
         <RecordIndexPageHeaderIcon objectMetadataItem={objectMetadataItem} />
       )}
     >
+      {hasSelectedRecords && (
+        <StyledSelectedRecordsActionContainer>
+          <LightButton
+            title={t`Clear selection`}
+            Icon={IconX}
+            accent="tertiary"
+            onClick={handleClearSelection}
+          />
+        </StyledSelectedRecordsActionContainer>
+      )}
       {isDefined(contextStoreCurrentViewId) && (
         <>
           <RecordIndexCommandMenu />
